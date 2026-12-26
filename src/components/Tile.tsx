@@ -14,6 +14,7 @@ import type { ColorGroup, Player, Tile as TileType } from '../types/game';
 interface TileProps {
   tile: TileType;
   playersHere: Player[];
+  ownerColor?: string;
 }
 
 const COLOR_BAR_MAP: Record<ColorGroup, string> = {
@@ -27,7 +28,7 @@ const COLOR_BAR_MAP: Record<ColorGroup, string> = {
   darkblue: 'bg-blue-800',
 };
 
-export const Tile: React.FC<TileProps> = ({ tile, playersHere }) => {
+export const Tile: React.FC<TileProps> = ({ tile, playersHere, ownerColor }) => {
   const isCorner =
     tile.type === 'GO' ||
     tile.type === 'JAIL' ||
@@ -59,13 +60,40 @@ export const Tile: React.FC<TileProps> = ({ tile, playersHere }) => {
 
   return (
     <div
-      style={{ gridRowStart: tile.row, gridColumnStart: tile.col }}
-      className={`relative flex flex-col justify-between border border-slate-300 bg-white select-none overflow-hidden rounded-sm shadow-xs ${
+      style={{
+        gridRowStart: tile.row,
+        gridColumnStart: tile.col,
+        borderColor: ownerColor ?? undefined,
+      }}
+      className={`relative flex flex-col justify-between border ${
+        ownerColor ? 'border-2' : 'border-slate-300'
+      } ${
+        tile.level === 2
+          ? 'bg-gradient-to-b from-amber-50 to-amber-100/80 ring-2 ring-amber-400/70'
+          : 'bg-white'
+      } select-none overflow-hidden rounded-sm shadow-xs ${
         isCorner ? 'bg-slate-50 font-semibold' : ''
       } ${tile.type === 'RESORT' ? 'bg-teal-50/60' : ''}`}
     >
       {tile.colorGroup && (
         <div className={`h-2.5 w-full ${COLOR_BAR_MAP[tile.colorGroup]}`} />
+      )}
+
+      {tile.ownerId && (
+        <div
+          className={`absolute top-0.5 right-0.5 leading-none drop-shadow-xs ${
+            tile.level === 2 ? 'text-base animate-pulse' : 'text-sm'
+          }`}
+          title={
+            tile.level === 2
+              ? 'Biểu tượng Cấp 2 (Miễn nhiễm mua lại)'
+              : tile.type === 'RESORT'
+              ? 'Khu du lịch (Miễn nhiễm mua lại)'
+              : 'Nhà Cấp 1'
+          }
+        >
+          {tile.level === 2 ? '🏛️🛡️' : tile.type === 'RESORT' ? '🛡️' : '🏠'}
+        </div>
       )}
 
       <div className="flex-1 flex flex-col items-center justify-center p-1 text-center leading-tight">

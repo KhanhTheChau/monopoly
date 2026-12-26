@@ -1,22 +1,28 @@
-import { useState } from 'react';
-import { BOARD_TILES } from './data/boardData';
-import type { Player } from './types/game';
+import { useGameStore } from './store/gameStore';
 import { SetupModal } from './components/Modals/SetupModal';
 import { Board } from './components/Board';
+import { ActionModal } from './components/Modals/ActionModal';
+import { AirportModal } from './components/Modals/AirportModal';
+import { CardModal } from './components/Modals/CardModal';
+import { VictoryModal } from './components/Modals/VictoryModal';
+import { DebugPanel } from './components/DebugPanel';
 
 export function App() {
-  const [players, setPlayers] = useState<Player[] | null>(null);
+  const { phase, startGame } = useGameStore();
 
-  if (!players) {
-    return <SetupModal onStartGame={setPlayers} />;
+  if (phase === 'SETUP') {
+    return <SetupModal onStartGame={startGame} />;
   }
 
   return (
-    <Board
-      tiles={BOARD_TILES}
-      players={players}
-      onResetSetup={() => setPlayers(null)}
-    />
+    <>
+      <Board />
+      <ActionModal />
+      <AirportModal />
+      <CardModal />
+      <VictoryModal />
+      <DebugPanel />
+    </>
   );
 }
 
