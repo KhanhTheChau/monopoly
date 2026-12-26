@@ -50,11 +50,19 @@ export const ActionModal: React.FC = () => {
         </div>
 
         <p className="text-sm text-slate-600 mb-4">
-          {isTakeover
-            ? `Bạn có muốn mua lại "${tile.name}" và nâng thẳng lên Biểu tượng (miễn nhiễm mua lại)?`
-            : isUpgrade
-            ? `Nâng cấp "${tile.name}" lên Cấp 2 (Biểu tượng) để tăng phí thuê và khóa bảo vệ.`
-            : `Bạn có muốn mua "${tile.name}" với giá ưu đãi hiện tại?`}
+          {isTakeover ? (
+            <>
+              Bạn có muốn mua lại <strong className="text-slate-900 font-extrabold">"{tile.name}"</strong> và nâng thẳng lên Biểu tượng (miễn nhiễm mua lại)?
+            </>
+          ) : isUpgrade ? (
+            <>
+              Nâng cấp <strong className="text-slate-900 font-extrabold">"{tile.name}"</strong> lên Cấp 2 (Biểu tượng) để tăng phí thuê và khóa bảo vệ.
+            </>
+          ) : (
+            <>
+              Bạn có muốn mua <strong className="text-slate-900 font-extrabold">"{tile.name}"</strong> với giá ưu đãi hiện tại?
+            </>
+          )}
         </p>
 
         <div className="bg-slate-50 rounded-xl p-3 mb-4 flex items-center justify-between border border-slate-200">

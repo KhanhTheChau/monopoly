@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, Dices, Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import { CHARACTERS } from '../data/charactersData';
@@ -39,8 +40,35 @@ export const Board: React.FC = () => {
   } = useGameStore();
 
   const currentPlayer = players[currentPlayerIndex];
+  const humanPlayer = players.find((p) => !p.isBot) ?? players[0];
+  const humanChar = CHARACTERS.find((c) => c.id === humanPlayer?.characterId);
   const [muted, setMuted] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [moneyAlerts, setMoneyAlerts] = useState<Record<string, { id: number; diff: number }>>({});
+  const prevMoneyRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    const nextAlerts: Record<string, { id: number; diff: number }> = {};
+    let hasChange = false;
+    for (const p of players) {
+      const prev = prevMoneyRef.current[p.id];
+      if (prev !== undefined && prev !== p.money) {
+        const diff = p.money - prev;
+        nextAlerts[p.id] = { id: Date.now() + Math.random(), diff };
+        hasChange = true;
+        if (diff < 0) sound.playCashOut();
+        else sound.playCashIn();
+      }
+      prevMoneyRef.current[p.id] = p.money;
+    }
+    if (hasChange) {
+      setMoneyAlerts((old) => ({ ...old, ...nextAlerts }));
+      const timer = setTimeout(() => {
+        setMoneyAlerts({});
+      }, 1100);
+      return () => clearTimeout(timer);
+    }
+  }, [players]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -148,6 +176,58 @@ export const Board: React.FC = () => {
 
   return (
     <div className="h-screen w-screen bg-slate-900 flex items-center justify-center overflow-hidden p-2 relative">
+      {/* Thẻ Nhân vật & 4 Kỹ năng của Người chơi ở góc trên-trái */}
+      {humanPlayer && (
+        <div className="hidden lg:flex flex-col gap-2 fixed top-4 left-4 bg-slate-800/95 border border-slate-700 rounded-2xl p-3.5 shadow-2xl z-30 w-56">
+          <div className="flex items-center gap-2.5 border-b border-slate-700 pb-2.5">
+            <div
+              style={{ backgroundColor: humanPlayer.color }}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-white font-black text-sm border-2 border-amber-300 shadow-md shrink-0"
+            >
+              {humanPlayer.avatar}
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-white truncate">{humanPlayer.name}</div>
+              <div className="text-[11px] font-bold text-amber-400 truncate">
+                ⚡ {humanChar?.name ?? 'Mặc định'}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 text-[11px]">
+            {[
+              {
+                label: 'Qua ô 0 (+$100)',
+                active: Boolean(humanChar?.onPassGoBonus),
+              },
+              {
+                label: 'Giảm 15% Mua/Nâng',
+                active: Boolean(humanChar?.buildDiscountPercent),
+              },
+              {
+                label: 'Giảm phí thuê',
+                active: false,
+              },
+              {
+                label: 'Tăng tỷ lệ Đổ Đôi',
+                active: Boolean(humanChar?.doubleChanceBonus),
+              },
+            ].map((skill) => (
+              <div
+                key={skill.label}
+                className={`flex items-center justify-between px-2 py-1 rounded-lg ${
+                  skill.active
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
+                    : 'bg-slate-900/50 text-slate-500'
+                }`}
+              >
+                <span>{skill.label}</span>
+                <span>{skill.active ? '✅' : '⬜'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Kết quả xúc xắc ở rìa đen bên ngoài để luôn dễ nhìn */}
       <div className="hidden lg:flex flex-col items-center gap-2 fixed left-5 top-1/2 -translate-y-1/2 bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5 shadow-2xl z-30">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -237,7 +317,7 @@ export const Board: React.FC = () => {
                 return (
                   <div
                     key={p.id}
-                    className={`p-2.5 rounded-lg border bg-white shadow-xs flex items-center justify-between ${
+                    className={`relative p-2.5 rounded-lg border bg-white shadow-xs flex items-center justify-between ${
                       p.isBankrupt
                         ? 'opacity-45 bg-slate-100 border-slate-200'
                         : isTurn
@@ -245,6 +325,26 @@ export const Board: React.FC = () => {
                         : 'border-slate-200'
                     }`}
                   >
+                    <AnimatePresence>
+                      {moneyAlerts[p.id] && (
+                        <motion.div
+                          key={moneyAlerts[p.id].id}
+                          initial={{ opacity: 1, y: 0, scale: 0.9 }}
+                          animate={{ opacity: 0, y: -28, scale: 1.1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 1 }}
+                          className={`absolute -top-3 right-2 px-2 py-0.5 rounded-full text-xs font-black shadow-md z-20 ${
+                            moneyAlerts[p.id].diff < 0
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-emerald-600 text-white'
+                          }`}
+                        >
+                          {moneyAlerts[p.id].diff < 0
+                            ? `-$${Math.abs(moneyAlerts[p.id].diff)}`
+                            : `+$${moneyAlerts[p.id].diff}`}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                     <div className="flex items-center gap-2 min-w-0">
                       <div
                         style={{ backgroundColor: p.color }}
