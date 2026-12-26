@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import confetti from 'canvas-confetti';
 import { Trophy, RotateCcw } from 'lucide-react';
 import { useGameStore } from '../../store/gameStore';
 import type { WinCondition } from '../../types/game';
@@ -12,6 +13,12 @@ const WIN_LABELS: Record<WinCondition, string> = {
 
 export const VictoryModal: React.FC = () => {
   const { phase, winner, winCondition, resetGame } = useGameStore();
+
+  useEffect(() => {
+    if (phase === 'GAME_OVER' && winner) {
+      confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+    }
+  }, [phase, winner]);
 
   if (phase !== 'GAME_OVER' || !winner) return null;
 

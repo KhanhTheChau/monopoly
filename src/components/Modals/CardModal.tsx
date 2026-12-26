@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Sparkles, Gift } from 'lucide-react';
 import { useGameStore } from '../../store/gameStore';
 
@@ -11,7 +12,12 @@ export const CardModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border-2 border-amber-300 text-center">
+      <motion.div
+        initial={{ rotateY: 180, opacity: 0, scale: 0.85 }}
+        animate={{ rotateY: 0, opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border-2 border-amber-300 text-center"
+      >
         <div className="mx-auto w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-3">
           {isChance ? (
             <Sparkles className="w-6 h-6 text-amber-600" />
@@ -32,7 +38,7 @@ export const CardModal: React.FC = () => {
         >
           Thực hiện
         </button>
-      </div>
+      </motion.div>
     </div>
   );
 };

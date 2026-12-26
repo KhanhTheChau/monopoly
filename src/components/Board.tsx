@@ -2,7 +2,19 @@ import React, { useEffect } from 'react';
 import { Dices, Lock, RotateCcw } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import { CHARACTERS } from '../data/charactersData';
+import {
+  calculateBuildCost,
+  calculateTakeoverCost,
+} from '../utils/rentCalculator';
+import {
+  chooseBotAirportTarget,
+  shouldBotBuyProperty,
+  shouldBotPayJailFine,
+  shouldBotTakeoverProperty,
+  shouldBotUpgradeProperty,
+} from '../utils/botLogic';
 import { Tile } from './Tile';
+import { Dice3D } from './Dice3D';
 
 export const Board: React.FC = () => {
   const {
@@ -15,6 +27,12 @@ export const Board: React.FC = () => {
     rollDice,
     payJailFine,
     completeMove,
+    buyProperty,
+    upgradeProperty,
+    takeoverProperty,
+    flyToTile,
+    resolveCard,
+    skipAction,
     nextTurn,
     resetGame,
   } = useGameStore();
@@ -29,6 +47,87 @@ export const Board: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [phase, completeMove]);
+
+  // Tự động điều khiển lượt Bot AI với độ trễ 800ms
+  useEffect(() => {
+    if (!currentPlayer || !currentPlayer.isBot || currentPlayer.isBankrupt) return;
+    if (phase === 'SETUP' || phase === 'MOVING' || phase === 'GAME_OVER') return;
+
+    const timer = setTimeout(() => {
+      if (phase === 'ROLL_DICE') {
+        if (currentPlayer.inJail && shouldBotPayJailFine(currentPlayer)) {
+          payJailFine();
+        } else {
+          rollDice();
+        }
+        return;
+      }
+
+      if (phase === 'BUY_OR_UPGRADE') {
+        const tile = tiles[currentPlayer.position];
+        const cost = calculateBuildCost(tile.price ?? 0, currentPlayer.characterId);
+        if (!tile.ownerId) {
+          if (shouldBotBuyProperty(currentPlayer, tile, tiles, cost)) {
+            buyProperty();
+          } else {
+            skipAction();
+          }
+        } else if (tile.ownerId === currentPlayer.id) {
+          if (shouldBotUpgradeProperty(currentPlayer, cost)) {
+            upgradeProperty();
+          } else {
+            skipAction();
+          }
+        }
+        return;
+      }
+
+      if (phase === 'TAKEOVER_PROMPT') {
+        const tile = tiles[currentPlayer.position];
+        const cost = calculateTakeoverCost(tile.price ?? 0, currentPlayer.characterId);
+        if (shouldBotTakeoverProperty(currentPlayer, tile, tiles, cost)) {
+          takeoverProperty();
+        } else {
+          skipAction();
+        }
+        return;
+      }
+
+      if (phase === 'AIRPORT_SELECT') {
+        const targetId = chooseBotAirportTarget(currentPlayer, tiles);
+        if (targetId !== null) {
+          flyToTile(targetId);
+        } else {
+          skipAction();
+        }
+        return;
+      }
+
+      if (phase === 'CARD_MODAL') {
+        resolveCard();
+        return;
+      }
+
+      if (phase === 'END_TURN') {
+        nextTurn();
+      }
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [
+    phase,
+    currentPlayer,
+    tiles,
+    payJailFine,
+    rollDice,
+    buyProperty,
+    upgradeProperty,
+    takeoverProperty,
+    flyToTile,
+    resolveCard,
+    skipAction,
+    nextTurn,
+  ]);
 
   if (!currentPlayer) return null;
 
@@ -53,6 +152,16 @@ export const Board: React.FC = () => {
           Tổng: {dice[0] + dice[1]}
         </div>
       </div>
+
+      {/* Thông báo nổi bật ở rìa đen bên phải khi tới lượt Người thật */}
+      {!currentPlayer.isBot && phase !== 'GAME_OVER' && (
+        <div className="hidden lg:flex flex-col items-center gap-1 fixed right-5 top-1/2 -translate-y-1/2 bg-gradient-to-b from-amber-500 to-orange-600 text-white rounded-2xl px-4 py-3 shadow-2xl border-2 border-amber-300 z-30 animate-pulse">
+          <span className="text-xs font-bold uppercase tracking-wider opacity-90">
+            Đến lượt của bạn
+          </span>
+          <span className="text-base font-black">{currentPlayer.name}</span>
+        </div>
+      )}
 
       <div className="h-[96vh] aspect-square grid grid-cols-9 grid-rows-9 gap-1 bg-slate-200 p-1.5 rounded-xl shadow-2xl">
         {tiles.map((tile) => {
@@ -138,16 +247,11 @@ export const Board: React.FC = () => {
 
           {/* Khay Xúc xắc & Điều khiển lượt */}
           <div className="my-auto flex flex-col items-center justify-center p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center gap-4 mb-3">
-              <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl font-extrabold shadow-md">
-                {dice[0]}
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl font-extrabold shadow-md">
-                {dice[1]}
-              </div>
+            <div className="mb-3">
+              <Dice3D dice={dice} isRolling={phase === 'MOVING'} />
             </div>
 
-            {phase === 'ROLL_DICE' && (
+            {phase === 'ROLL_DICE' && !currentPlayer.isBot && (
               <div className="flex items-center gap-2">
                 {currentPlayer.inJail && (
                   <button
@@ -169,7 +273,7 @@ export const Board: React.FC = () => {
               </div>
             )}
 
-            {phase === 'END_TURN' && (
+            {phase === 'END_TURN' && !currentPlayer.isBot && (
               <button
                 onClick={nextTurn}
                 className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer"
@@ -180,31 +284,13 @@ export const Board: React.FC = () => {
               </button>
             )}
 
-            {phase !== 'ROLL_DICE' && phase !== 'END_TURN' && (
+            {(currentPlayer.isBot || (phase !== 'ROLL_DICE' && phase !== 'END_TURN')) && (
               <span className="text-xs font-semibold text-slate-500">
-                Đang xử lý ({phase})...
+                {currentPlayer.isBot
+                  ? `🤖 ${currentPlayer.name} đang suy nghĩ...`
+                  : `Đang xử lý (${phase})...`}
               </span>
             )}
-          </div>
-
-          {/* Action Log */}
-          <div className="bg-slate-900 text-slate-200 rounded-lg p-2.5 text-xs font-mono h-28 overflow-y-auto space-y-1">
-            {logs.slice(-15).map((log) => (
-              <div
-                key={log.id}
-                className={
-                  log.type === 'MONEY'
-                    ? 'text-emerald-400'
-                    : log.type === 'JAIL'
-                    ? 'text-rose-400'
-                    : log.type === 'BUILD'
-                    ? 'text-amber-300'
-                    : 'text-slate-300'
-                }
-              >
-                {log.message}
-              </div>
-            ))}
           </div>
         </div>
       </div>

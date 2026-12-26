@@ -120,7 +120,11 @@ export const Tile: React.FC<TileProps> = ({ tile, playersHere, ownerColor }) => 
               key={p.id}
               title={p.name}
               style={{ backgroundColor: p.color }}
-              className="w-4 h-4 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-[8px] font-bold text-white"
+              className={`rounded-full flex items-center justify-center font-extrabold text-white transition-transform ${
+                !p.isBot
+                  ? 'w-5 h-5 border-2 border-amber-300 ring-2 ring-amber-400/80 shadow-md text-[9px] scale-110 z-10'
+                  : 'w-3.5 h-3.5 border border-white/80 opacity-85 text-[7px]'
+              }`}
             >
               {p.avatar}
             </div>
