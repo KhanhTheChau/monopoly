@@ -1,7 +1,7 @@
 {
-  "name": "temp_app",
+  "name": "co-ty-phu-vn",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,11 +10,15 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@types/three": "^0.188.0",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.188.0",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
