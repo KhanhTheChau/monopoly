@@ -1,0 +1,9 @@
+# Root Cause Analysis (RCA) Log
+
+*(Agent tự động ghi lại các lỗi nghiêm trọng/lặp lại vào đây theo định dạng dưới để tránh tái phạm)*
+
+## Mẫu ghi nhận
+- **Ngày / Ticket:** YYYY-MM-DD | #[ID]
+- **Triệu chứng:** ...
+- **Nguyên nhân gốc (RCA):** ...
+- **Quy tắc phòng tránh:** ...

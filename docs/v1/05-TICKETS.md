@@ -1,0 +1,7 @@
+*Mỗi Ticket đi qua đủ 4 bước trong `docs/usage.md` (Confirm từng bước).*
+
+- [ ] **01_SETUP_AND_BOARD:** Khởi tạo dự án Vite + React + TS + Tailwind + Zustand + Framer Motion. Tạo `types/game.ts`, `boardData.ts` (32 ô Grid 9x9), `charactersData.ts` (Buff mẫu), dựng bàn cờ 32 ô vừa khít `100vh` (`Board.tsx`, `Tile.tsx`) và màn hình `SetupModal`.
+- [ ] **02_CORE_LOGIC:** Xây dựng `gameStore.ts` theo State Machine (`GamePhase`), `rentCalculator.ts`, `winChecker.ts`, `cardsData.ts`. Hỗ trợ đầy đủ: tung xúc xắc, tung đôi (3 lần vào tù), di chuyển, qua ô `0` (+`$300` & Buff), mua đất 2 cấp, nâng cấp Biểu tượng, Mua lại (Takeover), Khu du lịch, Sân bay (ô `16`), 16 thẻ Cơ hội/Khí vận, Vào tù, Phá sản, 4 Điều kiện thắng + bảng `DebugPanel` nhập tay xúc xắc.
+- [ ] **03_BOT_AI:** Xây dựng `botLogic.ts` cho phép Bot tự chơi (mua đất, nâng cấp Biểu tượng, Mua lại, chọn ô Sân bay, xử lý tù) với độ trễ `700ms–900ms` và kiểm tra điều kiện cứng `money >= actualCost`.
+- [ ] **04_EFFECTS_AND_JUICE:** Tích hợp Xúc xắc 3D (`Dice3D`), quân cờ nhảy từng ô (`180ms`), bay Sân bay (`700ms`), chữ tiền bay lên (`FloatingText`), Toast kích hoạt Buff, lật thẻ 3D (`500ms`), rung màn hình (`300ms`), hiệu ứng Nhà/Biểu tượng/Khiên khóa và pháo giấy (`canvas-confetti`).
+- [ ] **05_AUDIO_AND_POLISH:** Viết `src/utils/sound.ts` (Web Audio API), thêm nút tắt/bật âm thanh, modal Luật nhanh, rà soát lại toàn bộ edge cases và hoàn thiện bản v1.
