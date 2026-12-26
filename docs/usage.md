@@ -10,7 +10,7 @@
 
 ### Bước 1: Thiết kế (Architect)
 1. Đọc `.memory/workflow_rules.md`, `docs/04-ARCHITECTURE.md` và các file liên quan trong `docs/rules/`.
-2. Viết ngắn gọn thiết kế vào `docs/tickets/[ID]/spec.md`: danh sách file sẽ tạo/sửa, các hàm/interface mới, và kịch bản test tay (Manual Test).
+2. Viết ngắn gọn thiết kế vào `docs/tickets/[ID]/spec.md`: **Input/Output**, danh sách file sẽ tạo/sửa, các hàm/interface mới, và kịch bản test tay (Manual Test).
 3. **Dừng lại:** Chờ User gõ **"Confirm"**.
 
 ### Bước 2: Triển khai Code (Dev)
@@ -20,7 +20,7 @@
 
 ### Bước 3: Kiểm thử & QA (QA)
 1. Chạy `npx tsc --noEmit` đảm bảo 0 lỗi TypeScript.
-2. Hướng dẫn User test tay trên trình duyệt (dùng bảng Debug xúc xắc nếu cần).
+2. Tạo tài liệu nghiệm thu riêng tại `docs/tickets/[ID]/acceptance.md` (Input/Output, bảng Acceptance Criteria, bằng chứng kiểm thử và hướng dẫn test tay).
 3. Sửa lỗi phát sinh (nếu có) và ghi RCA vào `.memory/rca_log.md`.
 4. **Dừng lại:** Chờ User gõ **"Confirm"**.
 

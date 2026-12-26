@@ -13,7 +13,7 @@
 | **1.2** | Viết thiết kế & kịch bản test tay | ⬜ pending | `docs/tickets/[ID]/spec.md` |
 | **2.1** | Triển khai code (Store / Utils / Components) | ⬜ pending | `src/...` |
 | **3.1** | Kiểm tra TypeScript (`npx tsc --noEmit`) | ⬜ pending | Terminal |
-| **3.2** | User test tay trên trình duyệt & fix bug | ⬜ pending | Browser |
+| **3.2** | Viết tài liệu nghiệm thu & User test tay | ⬜ pending | `docs/tickets/[ID]/acceptance.md` |
 | **4.1** | Build thử (`npm run build`) & Git Commit | ⬜ pending | Local Git |
 
 **Quy ước:** `⬜ pending` -> `⏳ in_progress` -> `✅ done` (Chỉ đánh `✅ done` sau khi User gõ **Confirm**).
