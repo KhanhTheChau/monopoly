@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
-import { Dices, Lock, RotateCcw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, Dices, Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import { CHARACTERS } from '../data/charactersData';
+import { sound } from '../utils/sound';
+import { QuickRulesModal } from './Modals/QuickRulesModal';
 import {
   calculateBuildCost,
   calculateTakeoverCost,
@@ -23,7 +25,6 @@ export const Board: React.FC = () => {
     tiles,
     currentPlayerIndex,
     dice,
-    logs,
     rollDice,
     payJailFine,
     completeMove,
@@ -38,13 +39,25 @@ export const Board: React.FC = () => {
   } = useGameStore();
 
   const currentPlayer = players[currentPlayerIndex];
+  const [muted, setMuted] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    sound.setMuted(next);
+  };
 
   useEffect(() => {
     if (phase === 'MOVING') {
+      sound.playDiceRoll();
       const timer = setTimeout(() => {
         completeMove();
       }, 150);
       return () => clearTimeout(timer);
+    }
+    if (phase === 'GAME_OVER') {
+      sound.playVictory();
     }
   }, [phase, completeMove]);
 
@@ -162,6 +175,26 @@ export const Board: React.FC = () => {
           <span className="text-base font-black">{currentPlayer.name}</span>
         </div>
       )}
+
+      {/* Thanh công cụ góc trên-phải */}
+      <div className="fixed top-3 right-3 z-40 flex items-center gap-2">
+        <button
+          onClick={() => setRulesOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:text-white text-xs font-bold shadow-lg border border-slate-700 cursor-pointer"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+          Luật nhanh
+        </button>
+        <button
+          onClick={toggleMute}
+          title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+          className="p-2 rounded-lg bg-slate-800 text-slate-200 hover:text-white shadow-lg border border-slate-700 cursor-pointer"
+        >
+          {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+        </button>
+      </div>
+
+      <QuickRulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
 
       <div className="h-[96vh] aspect-square grid grid-cols-9 grid-rows-9 gap-1 bg-slate-200 p-1.5 rounded-xl shadow-2xl">
         {tiles.map((tile) => {
