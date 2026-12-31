@@ -196,22 +196,11 @@ export const Board: React.FC = () => {
 
           <div className="space-y-1.5 text-[11px]">
             {[
-              {
-                label: 'Qua ô 0 (+$100)',
-                active: Boolean(humanChar?.onPassGoBonus),
-              },
-              {
-                label: 'Giảm 15% Mua/Nâng',
-                active: Boolean(humanChar?.buildDiscountPercent),
-              },
-              {
-                label: 'Giảm phí thuê',
-                active: false,
-              },
-              {
-                label: 'Tăng tỷ lệ Đổ Đôi',
-                active: Boolean(humanChar?.doubleChanceBonus),
-              },
+              { label: '30% về Ô 0 khi xây', active: Boolean(humanChar?.returnToGoOnBuildChance) },
+              { label: '30% chỉnh xúc xắc ±1', active: Boolean(humanChar?.diceAdjustChance) },
+              { label: '30% đặt keo dính', active: Boolean(humanChar?.stickyTrapChance) },
+              { label: '20% tự lên Biểu tượng', active: Boolean(humanChar?.autoLandmarkChance) },
+              { label: 'Trộm 10% khi vượt mặt', active: Boolean(humanChar?.stealOnPassPercent) },
             ].map((skill) => (
               <div
                 key={skill.label}

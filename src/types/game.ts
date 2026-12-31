@@ -52,6 +52,7 @@ export interface Tile {
   taxAmount?: number;
   ownerId: string | null;
   level: 0 | 1 | 2;
+  stickyOwnerId?: string | null;
 }
 
 export interface CharacterBuff {
@@ -61,6 +62,11 @@ export interface CharacterBuff {
   onPassGoBonus?: number;
   buildDiscountPercent?: number;
   doubleChanceBonus?: number;
+  returnToGoOnBuildChance?: number;
+  diceAdjustChance?: number;
+  stickyTrapChance?: number;
+  autoLandmarkChance?: number;
+  stealOnPassPercent?: number;
 }
 
 export interface Player {

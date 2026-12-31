@@ -200,17 +200,26 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   rollDice: (debugDice) => {
-    const { phase, players, currentPlayerIndex, logs } = get();
+    const { phase, players, tiles, currentPlayerIndex, logs } = get();
     if (phase !== 'ROLL_DICE') return;
 
     const d1 = debugDice ? debugDice[0] : Math.floor(Math.random() * 6) + 1;
     const d2 = debugDice ? debugDice[1] : Math.floor(Math.random() * 6) + 1;
     const isDouble = d1 === d2;
-    const steps = d1 + d2;
+    let steps = d1 + d2;
 
     const nextPlayers = players.map((p) => ({ ...p }));
+    const nextTiles = tiles.map((t) => ({ ...t }));
     const player = nextPlayers[currentPlayerIndex];
     const nextLogs = [...logs];
+    const char = CHARACTERS.find((c) => c.id === player.characterId);
+
+    // Kỹ năng 2: 30% tỉ lệ điều khiển xúc xắc tiến hoặc lùi 1 ô
+    if (!debugDice && !player.inJail && char?.diceAdjustChance && Math.random() < char.diceAdjustChance) {
+      const delta = Math.random() < 0.5 ? 1 : -1;
+      steps = Math.max(1, steps + delta);
+      nextLogs.push(createLog(`⚡ ${player.name} kích hoạt Thần bài: xúc xắc ${delta > 0 ? '+1' : '-1'} ô!`, 'BUFF'));
+    }
 
     nextLogs.push(
       createLog(
@@ -269,7 +278,36 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
 
     const oldPos = player.position;
-    const newPos = (oldPos + steps) % 32;
+    let newPos = (oldPos + steps) % 32;
+
+    // Kiểm tra đi qua ô có Keo dính (Kỹ năng 3) hoặc vượt mặt đối thủ (Kỹ năng 5)
+    for (let s = 1; s <= steps; s++) {
+      const stepTileId = (oldPos + s) % 32;
+      const stepTile = nextTiles[stepTileId];
+
+      // Kỹ năng 5: Trộm 10% tiền khi vượt mặt đối thủ
+      if (char?.stealOnPassPercent) {
+        for (const opp of nextPlayers) {
+          if (opp.id !== player.id && !opp.isBankrupt && opp.position === stepTileId) {
+            const stolen = Math.round((opp.money * (char.stealOnPassPercent / 100)) / 10) * 10;
+            if (stolen > 0) {
+              opp.money -= stolen;
+              player.money += stolen;
+              nextLogs.push(createLog(`⚡ ${player.name} trộm $${stolen} khi vượt mặt ${opp.name}!`, 'BUFF'));
+            }
+          }
+        }
+      }
+
+      // Kỹ năng 3: Dính keo (người đầu tiên dính dừng ngay tại ô đó)
+      if (stepTile.stickyOwnerId && stepTile.stickyOwnerId !== player.id) {
+        newPos = stepTileId;
+        stepTile.stickyOwnerId = null;
+        nextLogs.push(createLog(`🕸️ ${player.name} dính keo tại ${stepTile.name} và phải dừng lại!`, 'BUFF'));
+        break;
+      }
+    }
+
     if (newPos < oldPos) {
       const { total, bonus } = getPassGoAmount(player);
       player.money += total;
@@ -282,7 +320,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     player.position = newPos;
 
-    set({ dice: [d1, d2], players: nextPlayers, logs: nextLogs, phase: 'MOVING' });
+    // Kỹ năng 3: 30% tạo keo dính tại ô vừa dừng
+    if (char?.stickyTrapChance && Math.random() < char.stickyTrapChance) {
+      nextTiles[newPos].stickyOwnerId = player.id;
+      nextLogs.push(createLog(`🕸️ ${player.name} đặt keo dính tại ${nextTiles[newPos].name}!`, 'BUFF'));
+    }
+
+    set({ dice: [d1, d2], players: nextPlayers, tiles: nextTiles, logs: nextLogs, phase: 'MOVING' });
   },
 
   completeMove: () => {
@@ -439,12 +483,26 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     player.money -= cost;
     tile.ownerId = player.id;
-    tile.level = 1;
+    const char = CHARACTERS.find((c) => c.id === player.characterId);
+
+    // Kỹ năng 4: 20% tỉ lệ tự nâng cấp biểu tượng khi xây nhà thường
+    if (tile.type === 'PROPERTY' && char?.autoLandmarkChance && Math.random() < char.autoLandmarkChance) {
+      tile.level = 2;
+    } else {
+      tile.level = 1;
+    }
 
     const nextLogs = [
       ...logs,
-      createLog(`🏗️ ${player.name} đã mua ${tile.name} với giá $${cost}.`, 'BUILD'),
+      createLog(`🏗️ ${player.name} đã mua ${tile.name} với giá $${cost}${tile.level === 2 ? ' (Tự nâng Biểu tượng!)' : ''}.`, 'BUILD'),
     ];
+
+    // Kỹ năng 1: 30% quay về ô xuất phát khi xây nhà
+    if (char?.returnToGoOnBuildChance && Math.random() < char.returnToGoOnBuildChance) {
+      player.position = 0;
+      player.money += 300;
+      nextLogs.push(createLog(`⚡ ${player.name} kích hoạt Kỹ sư: quay về ô Xuất phát (+$300)!`, 'BUFF'));
+    }
 
     const win = checkWinCondition(nextPlayers, nextTiles);
     set({

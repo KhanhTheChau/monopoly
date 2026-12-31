@@ -30,8 +30,8 @@ export const ActionModal: React.FC = () => {
     : calculateBuildCost(tile.price ?? 0, player.characterId);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-slate-200">
+    <div className="fixed right-5 bottom-20 z-50 w-80">
+      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl w-full p-5 border-2 border-emerald-400">
         <div className="flex items-center gap-2 mb-3">
           {isTakeover ? (
             <Zap className="w-6 h-6 text-amber-500" />
